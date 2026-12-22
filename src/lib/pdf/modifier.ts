@@ -12,7 +12,8 @@ export function download(blob: Blob, name: string) {
 
 export async function savePdf(pages: PageConfig[], allowImages?: (file: File) => boolean) {
   if (!pages.length) throw new Error('No pages to save.');
-  const { degrees, PDFDocument, PDFPage } = await import('pdf-lib');
+  const { applyPageRotation } = await import('./rotation');
+  const { PDFDocument, PDFPage } = await import('pdf-lib');
   const result = await PDFDocument.create();
   const copies = new Map<string, PDFPage>();
   const groups = new Map<Source, PageConfig[]>();
@@ -27,7 +28,7 @@ export async function savePdf(pages: PageConfig[], allowImages?: (file: File) =>
       const copied = await result.copyPages(original, group.map(p => p.pageNumber - 1));
       group.forEach((p, i) => {
         const page = copied[i];
-        page.setRotation(degrees((page.getRotation().angle + p.rotation + 360) % 360));
+        applyPageRotation(page, p);
         copies.set(p.id, page);
       });
     } catch {

@@ -3,11 +3,12 @@ import Modal from '@/components/Modal';
 import { usePdfStore } from '@/lib/pdf/store';
 
 export default function OcrPageSelectionModal({ close, confirm }: {
-  close: () => void; confirm: (numbers: number[]) => void;
+  close: () => void; confirm: (numbers: number[], force: boolean) => void;
 }) {
   const { pages, selected } = usePdfStore();
   const [numbers, setNumbers] = useState(() => new Set(pages.flatMap((page, i) =>
     !selected.size || selected.has(page.id) ? [i + 1] : [])));
+  const [force, setForce] = useState(false);
   const all = numbers.size === pages.length;
   return (
     <Modal title="Extract text" close={close}>
@@ -30,8 +31,13 @@ export default function OcrPageSelectionModal({ close, confirm }: {
             }}>{i + 1}</button>
         ))}
       </div>
+      <label className="block rounded-xl bg-slate-50 p-4">
+        <input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} className="mr-2" />
+        Force OCR
+        <span className="block mt-1 text-slate-600">By default, use embedded text when available and recognize scanned pages locally.</span>
+      </label>
       <button className="primary-action w-full" disabled={!numbers.size}
-        onClick={() => confirm([...numbers].sort((a, b) => a - b))}>Start recognition</button>
+        onClick={() => confirm([...numbers].sort((a, b) => a - b), force)}>Start recognition</button>
     </Modal>
   );
 }

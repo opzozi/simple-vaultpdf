@@ -62,6 +62,7 @@ export default function PdfPage({ page, position, scale = 1, thumbnail = false }
       <canvas ref={surface} aria-label={'Page ' + position}
         className={'w-full h-full ' + (thumbnail ? 'object-contain absolute inset-0 p-3 ' : 'absolute inset-0 ') +
           (visible && status === 'ready' ? '' : 'invisible')} />
+      {!thumbnail && <span className="absolute right-2 bottom-2 bg-slate-900/70 text-white rounded px-2 py-1 text-xs">{position}</span>}
       {visible && status !== 'ready' && (
         <span className="absolute inset-0 grid place-items-center text-sm text-slate-500">
           {status === 'error' ? 'Cannot render page ' + position : 'Loading…'}

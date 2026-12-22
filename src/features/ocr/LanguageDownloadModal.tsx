@@ -1,3 +1,4 @@
+import { downloadLanguagePack } from '@/lib/ocr/languagePacks';
 import { useEffect, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import Modal from '@/components/Modal';
@@ -7,6 +8,7 @@ export default function LanguageDownloadModal({ close }: { close: () => void }) 
   const [installed, setInstalled] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [choice, setChoice] = useState('');
   const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<void>) {
     setError('');
@@ -39,6 +41,20 @@ export default function LanguageDownloadModal({ close }: { close: () => void }) 
         ))}
       </fieldset>
       <div className="bg-slate-50 p-4 rounded-xl">
+        <div className="flex flex-wrap gap-2 mb-3">
+          <select aria-label="Additional languages" className="border rounded-lg px-2 py-2 flex-1" value={choice}
+            disabled={busy} onChange={e => setChoice(e.target.value)}>
+            <option value="">More languages</option>
+            {Object.entries(names).filter(([code]) => !installed.includes(code)).map(([code, name]) =>
+              <option key={code} value={code}>{name}</option>)}
+          </select>
+          <button className="action bg-blue-50 text-blue-700" disabled={busy || !choice} onClick={() => run(async () => {
+            await downloadLanguagePack(choice);
+            setInstalled(await available());
+            setSelected([...selected, choice]);
+            setChoice('');
+          })}>{busy && choice ? 'Downloading…' : 'Download'}</button>
+        </div>
         <label className="action cursor-pointer text-blue-700 bg-white border">
           <Upload size={16} /> Import language
           <input type="file" className="sr-only" accept=".traineddata,.gz" disabled={busy}

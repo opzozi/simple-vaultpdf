@@ -46,7 +46,7 @@ async function file(count) {
   for (let i = 1; i <= count; i++) {
     const sheet = pdf.addPage([600 + i, 780]);
     sheet.drawText('INVOICE ' + i, { x: 65, y: 650, size: 30 });
-    sheet.drawText('Simple VaultPDF', { x: 65, y: 590, size: 21 });
+    sheet.drawText('Simple VaultPDF sample document', { x: 65, y: 590, size: 21 });
   }
   return { name: 'Report.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()) };
 }
@@ -99,6 +99,7 @@ try {
   await click('Clear selection');
   await click('2');
   await click('3');
+  await page.getByLabel('Force OCR').check();
   await snap('ocr-select');
   await click('Start recognition');
   await page.locator('textarea').waitFor({ timeout: 60000 });
@@ -151,6 +152,11 @@ try {
   ]);
   await chooser.setFiles(await file(1));
   await click('Start recognition');
+  await page.getByText(/1 from PDF text/).waitFor();
+  await click('Close');
+  await click('Extract text');
+  await page.getByLabel('Force OCR').check();
+  await click('Start recognition');
   await click('Cancel recognition');
   await page.getByTitle('Recognition languages').click();
   await page.locator('dialog input[type=file]').setInputFiles({
@@ -162,6 +168,7 @@ try {
   await page.getByLabel('Hungarian').uncheck();
   await click('Save languages');
   await click('Extract text');
+  await page.getByLabel('Force OCR').check();
   await click('Start recognition');
   await page.locator('textarea').waitFor({ timeout: 60000 });
   assert.match(await page.locator('textarea').inputValue(), /INVOICE 1/);

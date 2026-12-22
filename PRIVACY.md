@@ -4,58 +4,55 @@
 
 ## Overview
 
-Simple VaultPDF is a Chrome Extension that provides local PDF editing capabilities. This privacy policy explains how we handle your data.
+Simple VaultPDF is a Chrome extension for local PDF editing. This policy describes what data is involved.
 
-## Data Collection
+## PDF files
 
-Simple VaultPDF processes your documents locally. It stores OCR preferences and imported language models on your device.
+Simple VaultPDF does not collect, store remotely, or transmit your PDF files. Editing, merging, splitting, and text extraction run in the browser on your device.
 
-### What We Don't Do
+## What is not collected
 
-- ❌ We do not collect personal information
-- ❌ We do not track user activity
-- ❌ We do not use analytics or tracking services
-- ❌ We do not send data to external servers
-- ❌ We do not share data with third parties
-- ❌ We do not store your PDF files on remote servers
+- Personal information
+- Usage analytics
+- Document contents sent to a server
 
-## Local Processing
+## Optional language pack downloads
 
-All PDF operations are performed **entirely on your device**:
+English and Hungarian OCR models are included and work offline.
 
-- PDF files are loaded and processed locally in your browser
-- All editing operations (merge, split, rotate, delete) happen on your computer
-- OCR text extraction runs locally using Tesseract.js
-- No data leaves your device during any operation
+If you download another OCR language, the extension fetches that file from the public Tesseract `tessdata_fast` project (via jsDelivr) after you click Download. The file is stored in IndexedDB on your device. PDF files are not sent with that request.
+
+You can also import a model from your device. You can delete a downloaded or imported language pack from OCR language settings.
 
 ## Storage
 
-Your documents, undo history and recognized text stay in memory while the workspace is open. Save or download a copy to keep your work. The extension stores language preferences in Chrome local storage and imported language models in IndexedDB. You can remove these through Settings & support → Reset preferences.
+Chrome local storage and IndexedDB are used to:
+
+- Save OCR language preferences
+- Cache downloaded OCR language packs
+- Handle large files (`unlimitedStorage`)
+
+This data stays on your device.
 
 ## Permissions
 
-- **storage** saves recognition preferences.
-- **unlimitedStorage** allows local storage of large language models.
+- `storage`: preferences and OCR settings
+- `unlimitedStorage`: local OCR language packs
 
-## External links
+These permissions are for local use. They do not upload your documents.
 
-Document processing requires no remote service. Links to the language model repository, store, support and privacy pages open external websites only when you follow them. No document is attached.
+## Source
 
-## Open Source
+https://github.com/opzozi/simple-vaultpdf
 
-Simple VaultPDF is open source. You can review the source code to verify our privacy practices:
+## Changes
 
-**GitHub Repository:** [https://github.com/opzozi/simple-vaultpdf](https://github.com/opzozi/simple-vaultpdf)
-
-## Changes to This Policy
-
-If we make changes to this privacy policy, we will update the "Last Updated" date at the top of this document.
+If this policy changes, the date at the top will be updated.
 
 ## Contact
 
-If you have questions about this privacy policy, please open an issue on our GitHub repository.
+Open an issue on the GitHub repository.
 
 ---
 
-**Summary:** Simple VaultPDF is designed with privacy as a core principle. Your PDFs and data never leave your device. Everything is processed locally, securely, and privately.
-
+Summary: PDFs stay on your device. Extra OCR languages download only when you ask for them, and those files are stored locally.

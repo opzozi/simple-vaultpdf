@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronRight, FolderOpen, Heart, Image, LockKeyhole, Palette,
   Settings, ShieldCheck, Star, Trash2 } from 'lucide-react';
-import { clear } from 'idb-keyval';
+import { clear, createStore } from 'idb-keyval';
 import { Brand } from '@/components/Brand';
 import { DocumentArt } from '@/features/pdf/DocumentArt';
 import { tools } from '@/features/pdf/tools';
@@ -26,7 +26,7 @@ export default function Popup() {
   async function reset() {
     if (!confirm('Remove imported OCR models and reset preferences? Open PDFs will stay open.')) return;
     try {
-      await Promise.all([chrome.storage.local.clear(), chrome.storage.sync.clear(), clear()]);
+      await Promise.all([chrome.storage.local.clear(), chrome.storage.sync.clear(), clear(), clear(createStore('vaultpdf-ocr', 'languages'))]);
       localStorage.clear();
       setMessage('Preferences reset.');
     } catch { setMessage('Unable to reset all preferences.'); }

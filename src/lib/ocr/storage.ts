@@ -1,19 +1,13 @@
-import { del, keys, set } from 'idb-keyval';
+import { getAvailableLanguageCodes, saveDownloadedLanguage, deleteDownloadedLanguage } from './languagePacks';
 
 export const bundled = ['eng', 'hun'];
-export const cachePath = 'vaultpdf';
+export const cachePath = '.';
 export const names: Record<string, string> = {
   eng: 'English', hun: 'Hungarian', deu: 'German', fra: 'French', spa: 'Spanish',
   ita: 'Italian', por: 'Portuguese', rus: 'Russian', chi_sim: 'Chinese (Simplified)', jpn: 'Japanese',
 };
 
-export async function available() {
-  const codes = (await keys<string>()).flatMap(key => {
-    const match = /^vaultpdf\/([a-z_]+)\.traineddata$/.exec(key);
-    return match ? [match[1]] : [];
-  });
-  return [...bundled, ...codes];
-}
+export const available = getAvailableLanguageCodes;
 
 export async function selectedLanguages() {
   const { ocr_settings } = await chrome.storage.local.get('ocr_settings');
@@ -35,10 +29,10 @@ export async function importLanguage(file: File) {
   const view = new DataView(bytes.buffer);
   if (bytes.length < 1024 || view.getInt32(0, true) < 18 || view.getInt32(0, true) > 100 ||
     view.getInt32(4 + 17 * 8, true) < 0) throw new Error('Choose a valid Tesseract LSTM language model.');
-  await set(cachePath + '/' + code + '.traineddata', bytes);
+  await saveDownloadedLanguage(code, bytes);
   return code;
 }
 
 export async function removeLanguage(code: string) {
-  await del(cachePath + '/' + code + '.traineddata');
+  await deleteDownloadedLanguage(code);
 }

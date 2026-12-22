@@ -31,6 +31,7 @@ export function DocumentToolbar() {
   const { pages, saved, viewMode, setViewMode, reset, past, future, undo, redo, scale, setScale,
     selected, select, setError, isLoading } = usePdfStore();
   const [dialog, setDialog] = useState<'language' | 'ocr' | 'image' | 'discard' | null>(usePdfStore.getState().launchOcr ? 'ocr' : null);
+  const [current, setCurrent] = useState(1);
   const [position, setPosition] = useState(1);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -42,6 +43,19 @@ export function DocumentToolbar() {
   const name = multiple ? 'Merged document.pdf' : file.name;
   const all = selected.size === pages.length;
   const reading = viewMode === 'reader';
+
+  useEffect(() => {
+    const reader = document.getElementById('reader');
+    if (!reader) return;
+    const update = () => setCurrent(visiblePage());
+    const observer = new ResizeObserver(update);
+    observer.observe(reader.firstElementChild!);
+    reader.addEventListener('scroll', update);
+    return () => {
+      observer.disconnect();
+      reader.removeEventListener('scroll', update);
+    };
+  }, [reading, pages]);
 
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
@@ -84,7 +98,7 @@ export function DocumentToolbar() {
           <img src="/icon-48.png" width="32" height="32" alt="Simple VaultPDF" />
           <div className="flex-1 min-w-0">
             <h1 className="truncate text-slate-900 font-semibold text-[15px]" title={name}>{name}</h1>
-            <p className="text-xs text-slate-500 truncate">{pages.length} {pages.length === 1 ? 'page' : 'pages'}
+            <p className="text-xs text-slate-500 truncate">{reading ? 'Page ' + current + ' of ' + pages.length : pages.length + (pages.length === 1 ? ' page' : ' pages')}
               {dirty && <span className="text-amber-700"> · Unsaved<span className="hidden sm:inline"> changes</span></span>}</p>
           </div>
           <button className="action hover:bg-slate-100" title="Open a new PDF" onClick={() => dirty ? setDialog('discard') : reset()}>
@@ -145,7 +159,7 @@ export function DocumentToolbar() {
         </div>
       </Modal>}
       {dialog === 'language' && <LanguageDownloadModal close={close} />}
-      {dialog === 'ocr' && <OcrPageSelectionModal close={close} confirm={numbers => { close(); void ocr.processPages(numbers); }} />}
+      {dialog === 'ocr' && <OcrPageSelectionModal close={close} confirm={(numbers, force) => { close(); void ocr.processPages(numbers, force); }} />}
       {ocr.progress !== null && <Modal title="Recognizing text" close={ocr.cancel}>
         <p role="status">{ocr.current} · {ocr.progress}%</p>
         <progress className="w-full accent-blue-600" value={ocr.progress} max={100} />
