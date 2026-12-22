@@ -16,3 +16,86 @@ body {
   min-height: 100vh;
 }
 
+@layer components {
+  .workspace {
+    background-color: #f4f7fc;
+    background-image: radial-gradient(#dbe4f3 0.8px, transparent 0.9px);
+    background-size: 20px 20px;
+  }
+
+  .drop-panel {
+    @apply rounded-3xl bg-white p-2.5 border border-slate-200 transition-shadow;
+    box-shadow: 0 12px 36px -16px #27487a29, 0 2px 6px #27487a08;
+  }
+
+  .drop-panel > button {
+    border: 2px dashed #bbd1f6;
+    background: linear-gradient(180deg, #f8fbff, #fff);
+    transition: border-color .2s;
+  }
+
+  .drop-panel > button:hover, .drop-panel.dragging > button {
+    @apply border-blue-500;
+    background: #f5f9ff;
+  }
+
+  .primary-action {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-xl bg-blue-600 text-white px-7 py-3 text-base font-semibold transition-colors;
+    box-shadow: 0 4px 10px #2563eb30, inset 0 1px 0 #ffffff35;
+  }
+
+  .tool-card {
+    @apply relative flex flex-col gap-3 items-start p-4 bg-white rounded-2xl border border-slate-200 shadow-sm text-[15px] font-semibold transition hover:border-blue-300 hover:shadow-md;
+  }
+
+  .document-toolbar {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2;
+  }
+
+  .document-toolbar button {
+    @apply flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .document-toolbar button[aria-pressed="true"] {
+    @apply bg-white text-blue-700 shadow-sm;
+  }
+
+  .icon-btn {
+    @apply rounded-lg inline-flex items-center justify-center p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-700 transition-colors;
+  }
+
+  .action {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-sm font-medium transition-colors;
+  }
+
+  button:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  .primary-action:hover {
+    @apply bg-blue-700;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #609bff;
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  accent-color: #2563eb;
+}
+
+@media (min-width: 768px) and (max-height: 760px) {
+  .drop-panel > button { padding-block: 1.5rem; }
+  .drop-panel > button > svg { width: 144px; }
+}
+
+@media (max-width: 640px) {
+  .document-toolbar { gap: 4px; padding: 6px 10px; }
+  .document-toolbar button { padding: 8px; font-size: 13px; gap: 5px; }
+}
+
+@media (max-height: 480px) {
+  .document-toolbar { max-height: 30vh; overflow-y: auto; }
+}

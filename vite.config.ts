@@ -34,7 +34,6 @@ export default defineConfig({
       input: {
         popup: path.resolve(__dirname, 'src/popup/index.html'),
         app: path.resolve(__dirname, 'src/app/index.html'),
-        offscreen: path.resolve(__dirname, 'src/offscreen/index.html'),
       },
     },
   },

@@ -1,46 +1,31 @@
-// PDF.js wrappers and utilities
-export { pdfjsLib } from './init';
-export { usePdfStore } from './store';
+import { usePdfStore, type Source } from './store';
+export { usePdfStore };
 
-import { pdfjsLib } from './init';
-import { usePdfStore } from './store';
-import type { PDFDocumentProxy } from 'pdfjs-dist';
-
-/**
- * Load a PDF file and return the PDFDocumentProxy
- */
-export const loadPDF = async (file: File): Promise<PDFDocumentProxy> => {
-  const arrayBuffer = await file.arrayBuffer();
-  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdfDocument = await loadingTask.promise;
-  return pdfDocument;
-};
-
-/**
- * Load PDF and update store
- */
-export const loadPDFIntoStore = async (file: File) => {
-  const { setLoading, setError, setPdfDocument, setFile, setTotalPages } = usePdfStore.getState();
-  
+export async function loadPDFIntoStore(...files: File[]) {
+  const { setError, append, isLoading } = usePdfStore.getState();
+  if (isLoading) return;
+  usePdfStore.setState({ isLoading: true, error: null });
+  const pending: Source[] = [];
   try {
-    setLoading(true);
-    setError(null);
-    
-    const pdfDocument = await loadPDF(file);
-    const numPages = pdfDocument.numPages;
-    
-    setPdfDocument(pdfDocument);
-    setFile(file);
-    setTotalPages(numPages);
-    setLoading(false);
-    
-    // Initialize pages array for editor
-    const { initializePages } = usePdfStore.getState();
-    initializePages(numPages);
+    const { pdfjsLib } = await import('./init');
+    for (const file of files) {
+      const task = pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+      try {
+        const doc = await task.promise;
+        if (!doc.numPages) throw new Error('No pages found.');
+        pending.push({ file, doc });
+      } catch (error) {
+        await task.destroy();
+        const reason = error instanceof Error ? error.message : 'Invalid PDF';
+        throw new Error(file.name + ' — ' + reason);
+      }
+    }
+    append(pending);
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to load PDF';
-    setError(errorMessage);
-    setLoading(false);
+    for (const source of pending) void source.doc.destroy();
+    setError(error instanceof Error ? error.message : 'Could not open PDF.');
     throw error;
+  } finally {
+    usePdfStore.setState({ isLoading: false });
   }
-};
+}

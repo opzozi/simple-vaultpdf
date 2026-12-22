@@ -97,14 +97,19 @@ npm run dev
 npm run build
 ```
 
-The built extension will be in the `dist` folder.
+The built extension will be in the `dist` folder. Run `npm test` for PDF regression tests and `npm run lint` for static checks.
+
+Run the browser tests after building with Node.js 20 or newer. Install Chrome for Testing once using `npx playwright-core install chromium --no-shell`, then run `npm run test:extension`. The suite loads the unpacked extension in a temporary profile, generates test documents and writes screenshots under `.cache/`.
+
+To merge files, drop multiple PDFs together or choose **Organize → Add PDF**. Use Ctrl+Z and Ctrl+Y to undo or redo edits. Save before closing the workspace. Changes are held in memory.
+
+OCR runs in a local web worker while the workspace is open. English and Hungarian are bundled. Under **Recognition languages**, import additional Tesseract LSTM models (.traineddata or .traineddata.gz) from disk. Review recognized text before copying or downloading it.
 
 ## Project Structure
 
 ```
 /src
-  /background    - Service Worker
-  /offscreen     - Offscreen document for heavy processing
+  /components    - Shared dialogs and document controls
   /popup         - Extension popup UI
   /app           - Full-page vault application
   /features      - Feature modules (PDF, OCR, Editor)

@@ -1,36 +1,37 @@
-import React from 'react';
+import { useEffect } from 'react';
+import { X, Loader2 } from 'lucide-react';
 import { usePdfStore } from '@/lib/pdf/store';
 import Dropzone from '@/features/pdf/Dropzone';
 import PdfViewer from '@/features/pdf/PdfViewer';
 import PageGrid from '@/features/editor/PageGrid';
-import '@/lib/pdf/init'; // Initialize PDF.js worker
+import { DocumentToolbar } from '@/components/DocumentToolbar';
+import Modal from '@/components/Modal';
 
-const App: React.FC = () => {
-  const { pdfDocument, error, viewMode } = usePdfStore();
+export default function App() {
+  const { pages, saved, viewMode, error, setError, isLoading } = usePdfStore();
+  const dirty = pages.length > 0 && saved !== pages;
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
-  // Show error if PDF loading failed
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-          <h2 className="text-lg font-semibold text-red-800 mb-2">Error Loading PDF</h2>
-          <p className="text-red-600">{error}</p>
-        </div>
-      </div>
-    );
-  }
-
+  if (!pages.length) return <Dropzone />;
   return (
-    <div className="min-h-screen bg-gray-50">
-      {!pdfDocument ? (
-        <Dropzone />
-      ) : viewMode === 'reader' ? (
-        <PdfViewer />
-      ) : (
-        <PageGrid />
+    <main className="workspace h-screen flex flex-col text-slate-900">
+      <DocumentToolbar />
+      {error && (
+        <div role="alert" className="flex items-center px-5 py-2 text-sm text-red-800 bg-red-50 border-b border-red-200">
+          <span className="mr-auto break-all">{error}</span>
+          <button className="icon-btn" aria-label="Dismiss error" onClick={() => setError(null)}><X size={18} /></button>
+        </div>
       )}
-    </div>
+      {viewMode === 'reader' ? <PdfViewer /> : <PageGrid />}
+      {isLoading && <Modal title="Processing PDF"><Loader2 className="animate-spin mx-auto text-blue-600" /></Modal>}
+    </main>
   );
-};
-
-export default App;
+}

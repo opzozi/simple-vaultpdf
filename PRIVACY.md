@@ -1,6 +1,6 @@
 # Privacy Policy for Simple VaultPDF
 
-**Last Updated:** December 2025
+**Last Updated:** December 2026
 
 ## Overview
 
@@ -8,7 +8,7 @@ Simple VaultPDF is a Chrome Extension that provides local PDF editing capabiliti
 
 ## Data Collection
 
-**Simple VaultPDF does NOT collect, store, or transmit any user data.**
+Simple VaultPDF processes your documents locally. It stores OCR preferences and imported language models on your device.
 
 ### What We Don't Do
 
@@ -30,27 +30,16 @@ All PDF operations are performed **entirely on your device**:
 
 ## Storage
 
-Simple VaultPDF uses Chrome's local storage APIs to:
-
-- Store PDF document state (page configurations, rotations, deletion markers)
-- Save OCR language preferences
-- Cache user interface preferences (zoom level, view mode)
-
-**All stored data remains on your device** and is never transmitted externally.
+Your documents, undo history and recognized text stay in memory while the workspace is open. Save or download a copy to keep your work. The extension stores language preferences in Chrome local storage and imported language models in IndexedDB. You can remove these through Settings & support → Reset preferences.
 
 ## Permissions
 
-The extension requires the following permissions:
+- **storage** saves recognition preferences.
+- **unlimitedStorage** allows local storage of large language models.
 
-- **`storage`**: To save your work state and preferences locally
-- **`offscreen`**: To run OCR processing without service worker timeouts
-- **`unlimitedStorage`**: To handle large PDF files without storage quota errors
+## External links
 
-These permissions are used **exclusively for local functionality** and do not enable any data transmission.
-
-## Third-Party Services
-
-Simple VaultPDF does not use any third-party services that collect data. The extension operates completely offline and does not communicate with external servers.
+Document processing requires no remote service. Links to the language model repository, store, support and privacy pages open external websites only when you follow them. No document is attached.
 
 ## Open Source
 

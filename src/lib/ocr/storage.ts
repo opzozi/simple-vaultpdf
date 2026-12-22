@@ -1,109 +1,44 @@
-/**
- * Chrome Storage utilities for OCR settings
- */
+import { del, keys, set } from 'idb-keyval';
 
-const STORAGE_KEY_OCR_SETTINGS = 'ocr_settings';
-
-export interface OcrSettings {
-  selectedLanguages: string[];
-  batchSize: number; // Number of pages to process in parallel
-  deletedLanguages?: string[]; // Languages that user has deleted (hidden from UI)
-}
-
-const DEFAULT_SETTINGS: OcrSettings = {
-  selectedLanguages: ['eng'], // Default to English only
-  batchSize: 3, // Process 3 pages in parallel
+export const bundled = ['eng', 'hun'];
+export const cachePath = 'vaultpdf';
+export const names: Record<string, string> = {
+  eng: 'English', hun: 'Hungarian', deu: 'German', fra: 'French', spa: 'Spanish',
+  ita: 'Italian', por: 'Portuguese', rus: 'Russian', chi_sim: 'Chinese (Simplified)', jpn: 'Japanese',
 };
 
-/**
- * Get OCR settings from Chrome storage
- */
-export async function getOcrSettings(): Promise<OcrSettings> {
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.get([STORAGE_KEY_OCR_SETTINGS], (result) => {
-      if (chrome.runtime.lastError) {
-        console.error('Error getting OCR settings:', chrome.runtime.lastError);
-        reject(chrome.runtime.lastError);
-      } else if (result[STORAGE_KEY_OCR_SETTINGS]) {
-        resolve(result[STORAGE_KEY_OCR_SETTINGS]);
-      } else {
-        resolve(DEFAULT_SETTINGS);
-      }
-    });
+export async function available() {
+  const codes = (await keys<string>()).flatMap(key => {
+    const match = /^vaultpdf\/([a-z_]+)\.traineddata$/.exec(key);
+    return match ? [match[1]] : [];
   });
+  return [...bundled, ...codes];
 }
 
-/**
- * Save OCR settings to Chrome storage
- */
-export async function saveOcrSettings(settings: Partial<OcrSettings>): Promise<void> {
-  const current = await getOcrSettings();
-  const updated = { ...current, ...settings };
-  
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.set({ [STORAGE_KEY_OCR_SETTINGS]: updated }, () => {
-      if (chrome.runtime.lastError) {
-        reject(chrome.runtime.lastError);
-      } else {
-        resolve();
-      }
-    });
-  });
+export async function selectedLanguages() {
+  const { ocr_settings } = await chrome.storage.local.get('ocr_settings');
+  const installed = await available();
+  const selected = installed.filter(code => ocr_settings?.selectedLanguages?.includes(code));
+  return selected.length ? selected : ['eng'];
 }
 
-/**
- * Get selected languages
- */
-export async function getSelectedLanguages(): Promise<string[]> {
-  const settings = await getOcrSettings();
-  return settings.selectedLanguages;
+export async function saveLanguages(selected: string[]) {
+  await chrome.storage.local.set({ ocr_settings: { selectedLanguages: selected } });
 }
 
-/**
- * Set selected languages
- */
-export async function setSelectedLanguages(languages: string[]): Promise<void> {
-  // Ensure at least one language is selected
-  if (languages.length === 0) {
-    console.warn('Cannot set empty language list, defaulting to English');
-    languages = ['eng'];
-  }
-  
-  console.log('Setting selected languages:', languages);
-  await saveOcrSettings({ selectedLanguages: languages });
-  
-  // Verify it was saved
-  const saved = await getSelectedLanguages();
-  console.log('Verified saved languages:', saved);
+// Tesseract.js reads its local language cache from idb-keyval.
+export async function importLanguage(file: File) {
+  const code = /^([a-z_]{3,30})\.traineddata(?:\.gz)?$/.exec(file.name)?.[1];
+  if (!code || bundled.includes(code)) throw new Error('Choose a new model such as deu.traineddata or fra.traineddata.gz.');
+  const stream = file.name.endsWith('.gz') ? file.stream().pipeThrough(new DecompressionStream('gzip')) : file.stream();
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  const view = new DataView(bytes.buffer);
+  if (bytes.length < 1024 || view.getInt32(0, true) < 18 || view.getInt32(0, true) > 100 ||
+    view.getInt32(4 + 17 * 8, true) < 0) throw new Error('Choose a valid Tesseract LSTM language model.');
+  await set(cachePath + '/' + code + '.traineddata', bytes);
+  return code;
 }
 
-/**
- * Get deleted languages (languages user has removed from UI)
- */
-export async function getDeletedLanguages(): Promise<string[]> {
-  const settings = await getOcrSettings();
-  return settings.deletedLanguages || [];
+export async function removeLanguage(code: string) {
+  await del(cachePath + '/' + code + '.traineddata');
 }
-
-/**
- * Add a language to the deleted list
- */
-export async function addDeletedLanguage(code: string): Promise<void> {
-  const settings = await getOcrSettings();
-  const deleted = settings.deletedLanguages || [];
-  if (!deleted.includes(code)) {
-    await saveOcrSettings({ deletedLanguages: [...deleted, code] });
-  }
-}
-
-/**
- * Remove a language from the deleted list (if user re-downloads it)
- */
-export async function removeDeletedLanguage(code: string): Promise<void> {
-  const settings = await getOcrSettings();
-  const deleted = settings.deletedLanguages || [];
-  if (deleted.includes(code)) {
-    await saveOcrSettings({ deletedLanguages: deleted.filter(l => l !== code) });
-  }
-}
-

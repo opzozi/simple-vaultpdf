@@ -1,118 +1,72 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { usePdfStore } from '@/lib/pdf/store';
+import { useEffect, useRef, useState } from 'react';
 import type { RenderTask } from 'pdfjs-dist';
+import type { PageConfig } from '@/lib/pdf/store';
 
-interface PdfPageProps {
-  pageNumber: number;
+interface Props {
+  page: PageConfig;
+  position: number;
+  scale?: number;
+  thumbnail?: boolean;
 }
 
-const PdfPage: React.FC<PdfPageProps> = ({ pageNumber }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const renderTaskRef = useRef<RenderTask | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { pdfDocument, scale } = usePdfStore();
+export default function PdfPage({ page, position, scale = 1, thumbnail = false }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [size, setSize] = useState({ width: 595, height: 842 });
 
   useEffect(() => {
-    if (!pdfDocument || !canvasRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting),
+      { rootMargin: '550px 0px' });
+    observer.observe(box.current!);
+    return () => observer.disconnect();
+  }, []);
 
-    const renderPage = async () => {
-      // Cancel previous render task if it exists
-      if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
-        renderTaskRef.current = null;
-      }
-
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        const page = await pdfDocument.getPage(pageNumber);
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-
-        const context = canvas.getContext('2d');
-        if (!context) return;
-
-        // Calculate viewport with the current scale
-        const viewport = page.getViewport({ scale });
-        
-        // Set canvas size directly - this will make it render at the correct size
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-
-        // Clear the canvas before rendering
-        context.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Render PDF page into canvas context
-        const renderContext = {
-          canvasContext: context,
-          viewport: viewport,
-        };
-
-        // Store the render task and wait for it to complete
-        const renderTask = page.render(renderContext);
-        renderTaskRef.current = renderTask;
-        
-        await renderTask.promise;
-        renderTaskRef.current = null;
-        setIsLoading(false);
-      } catch (err) {
-        // Ignore cancellation errors - check if it's a RenderingCancelledException
-        // The error might be thrown as a string or have a specific name
-        if (
-          err instanceof Error && 
-          (err.name === 'RenderingCancelledException' || err.message.includes('cancelled'))
-        ) {
-          return;
-        }
-        
-        const errorMessage = err instanceof Error ? err.message : 'Failed to render page';
-        setError(errorMessage);
-        setIsLoading(false);
-        console.error(`Error rendering page ${pageNumber}:`, err);
-        renderTaskRef.current = null;
-      }
-    };
-
-    renderPage();
-
-    // Cleanup: cancel render task on unmount or when dependencies change
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    let task: RenderTask | undefined;
+    const canvas = surface.current!;
+    setStatus('loading');
+    async function paint() {
+      const pdfPage = await page.source.doc.getPage(page.pageNumber);
+      if (!active) return;
+      const rotation = (pdfPage.rotate + page.rotation) % 360;
+      const { width, height } = pdfPage.getViewport({ scale: 1, rotation });
+      setSize({ width, height });
+      const desired = thumbnail ? 420 / Math.max(width, height) : scale * window.devicePixelRatio;
+      const viewport = pdfPage.getViewport({ rotation, scale: Math.min(desired,
+        Math.sqrt(12000000 / (width * height)), 12000 / Math.max(width, height)) });
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      task = pdfPage.render({ canvasContext: canvas.getContext('2d')!, viewport });
+      await task.promise;
+      if (active) setStatus('ready');
+    }
+    paint().catch(() => { if (active) setStatus('error'); });
     return () => {
-      if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
-        renderTaskRef.current = null;
-      }
+      active = false;
+      task?.cancel();
+      canvas.width = canvas.height = 0;
     };
-  }, [pdfDocument, pageNumber, scale]);
-
-  if (error) {
-    return (
-      <div className="flex items-center justify-center p-8 bg-red-50 border border-red-200 rounded">
-        <p className="text-red-600">Error loading page {pageNumber}: {error}</p>
-      </div>
-    );
-  }
+  }, [page, scale, visible, thumbnail]);
 
   return (
-    <div className="mb-4 flex justify-center bg-white shadow-sm rounded border border-gray-200 p-4 relative">
-      {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-75 rounded z-10">
-          <p className="text-gray-600">Loading page {pageNumber}...</p>
-        </div>
+    <div ref={box} data-position={position}
+      className={thumbnail ? 'h-full w-full grid place-items-center' : 'relative bg-white shadow-md mx-auto mb-6'}
+      style={thumbnail ? undefined : {
+        width: 'min(' + size.width * scale + 'px, ' + scale * 100 + 'cqw)',
+        aspectRatio: size.width + ' / ' + size.height,
+      }}>
+      <canvas ref={surface} aria-label={'Page ' + position}
+        className={'w-full h-full ' + (thumbnail ? 'object-contain absolute inset-0 p-3 ' : 'absolute inset-0 ') +
+          (visible && status === 'ready' ? '' : 'invisible')} />
+      {visible && status !== 'ready' && (
+        <span className="absolute inset-0 grid place-items-center text-sm text-slate-500">
+          {status === 'error' ? 'Cannot render page ' + position : 'Loading…'}
+        </span>
       )}
-      <div className="flex justify-center overflow-x-auto">
-        <canvas
-          ref={canvasRef}
-          data-page-number={pageNumber}
-          style={{ 
-            display: isLoading ? 'none' : 'block'
-          }}
-        />
-      </div>
     </div>
   );
-};
-
-export default PdfPage;
-
+}
